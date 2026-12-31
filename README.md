@@ -74,6 +74,15 @@ Now run [Predict.ipynb](./GRF/scripts/Predict.ipynb) located in [/GRF/scripts](.
 
 
 
+### Force-plate filtering
+
+When preprocessing other recordings, pass the native force-plate sampling frequency
+`fs` and low-pass `cutoff` in Hz to `assign_force_to_foot`, `resample`, or
+`resample_walk` in `GRF/scripts/process_force.py`. The defaults are 2000 Hz
+and 20 Hz. The existing `rate` argument is the decimation stride, applied **after**
+filtering. For a 1000 Hz plate and a 100 Hz motion sequence, use `rate=10, fs=1000,
+cutoff=20`. Choose a cutoff below half the output sampling rate.
+
 ### Train with Motion and Force Data
 
 ### Set up Viewer

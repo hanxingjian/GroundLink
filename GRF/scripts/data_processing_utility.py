@@ -59,13 +59,18 @@ def translate_cop(data, X, Y):
     trans_data[1] += Y
     return trans_data.T
  
-def extractData(data, string):
+def extractData(data, string, *, fs=2000.0, cutoff=20.0):
+    """Filter three plate channels at their native sampling rate, before decimation.
+
+    Supply fs and cutoff in Hz. The defaults match the original GroundLink data.
+    """
+    if not (np.isfinite(fs) and 0 < cutoff < fs / 2):
+        raise ValueError(f'Expected 0 < cutoff < fs/2, got cutoff={cutoff}, fs={fs}')
+
     x = data[string+'_X'].tolist()
     y = data[string+'_Y'].tolist()
     z = data[string+'_Z'].tolist()
 
-    fs = 2000.0
-    cutoff = 20.0
     order = 6
     x = butter_lowpass_filter(x, cutoff, fs, order)
     y = butter_lowpass_filter(y, cutoff, fs, order)

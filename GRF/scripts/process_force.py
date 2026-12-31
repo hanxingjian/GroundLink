@@ -68,7 +68,7 @@ def get_trial_name(file, system):
     else:
         return os.path.splitext(file)[0].split('/')[-1]
 
-def resample(left, right, rate, character):
+def resample(left, right, rate, character, *, fs=2000.0, cutoff=20.0):
     # left and right are csv
     if not os.path.exists(left) or not os.path.exists(right):
         # print("Left force data: " + left)
@@ -79,11 +79,11 @@ def resample(left, right, rate, character):
 
         data_right = pd.read_csv(right).multiply(0.1)
 
-        copR=DataProcess.extractData(data_right, 'COP')
-        grfR=DataProcess.extractData(data_right, 'Force')
+        copR=DataProcess.extractData(data_right, 'COP', fs=fs, cutoff=cutoff)
+        grfR=DataProcess.extractData(data_right, 'Force', fs=fs, cutoff=cutoff)
 
-        copL=DataProcess.extractData(data_left, 'COP')
-        grfL=DataProcess.extractData(data_left, 'Force')
+        copL=DataProcess.extractData(data_left, 'COP', fs=fs, cutoff=cutoff)
+        grfL=DataProcess.extractData(data_left, 'Force', fs=fs, cutoff=cutoff)
 
         flip_grfL = DataProcess.rotate_origin(grfL)
         flip_grfR = DataProcess.rotate_origin(grfR)
@@ -100,7 +100,7 @@ def resample(left, right, rate, character):
 
         return contact_force
 
-def resample_walk(index, left, right, third, rate, character):
+def resample_walk(index, left, right, third, rate, character, *, fs=2000.0, cutoff=20.0):
     # left and right are csv
     if not os.path.exists(left) or not os.path.exists(right) or not os.path.exists(third):
         # print("Left force data: " + left)
@@ -124,11 +124,11 @@ def resample_walk(index, left, right, third, rate, character):
             data_right = pd.concat([df1[:half_len], df2[half_len:]])
             data_left = pd.read_csv(left).multiply(0.1)
     
-        copR=DataProcess.extractData(data_right, 'COP')
-        grfR=DataProcess.extractData(data_right, 'Force')
+        copR=DataProcess.extractData(data_right, 'COP', fs=fs, cutoff=cutoff)
+        grfR=DataProcess.extractData(data_right, 'Force', fs=fs, cutoff=cutoff)
 
-        copL=DataProcess.extractData(data_left, 'COP')
-        grfL=DataProcess.extractData(data_left, 'Force')
+        copL=DataProcess.extractData(data_left, 'COP', fs=fs, cutoff=cutoff)
+        grfL=DataProcess.extractData(data_left, 'Force', fs=fs, cutoff=cutoff)
 
 
         flip_grfL = DataProcess.rotate_origin(grfL)
@@ -148,7 +148,7 @@ def resample_walk(index, left, right, third, rate, character):
         return contact_force
 
 
-def assign_force_to_foot(trial, participant, rate, character, csvfolder, npyfolder, system):
+def assign_force_to_foot(trial, participant, rate, character, csvfolder, npyfolder, system, *, fs=2000.0, cutoff=20.0):
     # print("Participant ID: " + participant)
     # print("Processing: " + trial)
 
@@ -325,12 +325,12 @@ def assign_force_to_foot(trial, participant, rate, character, csvfolder, npyfold
 
     if second_left_step_detected:
         forceFile_third = csvfolder + bar + trial + '_f_' + str(left_2) + '.csv'
-        resampledforce = resample_walk(0, forceFile_left, forceFile_right, forceFile_third, rate, character)
+        resampledforce = resample_walk(0, forceFile_left, forceFile_right, forceFile_third, rate, character, fs=fs, cutoff=cutoff)
     elif second_right_step_detected:
         forceFile_third = csvfolder + bar + trial + '_f_' + str(right_2) + '.csv'
-        resampledforce = resample_walk(1, forceFile_left, forceFile_right, forceFile_third, rate, character)
+        resampledforce = resample_walk(1, forceFile_left, forceFile_right, forceFile_third, rate, character, fs=fs, cutoff=cutoff)
     else:
-        resampledforce = resample(forceFile_left, forceFile_right, rate, character)
+        resampledforce = resample(forceFile_left, forceFile_right, rate, character, fs=fs, cutoff=cutoff)
 
     if not resampledforce:
         pass
