@@ -25,15 +25,24 @@ validation_loss = []
 
 def split(dataset, ratio, window_length):
 	# select random non-overlapping windows for validation set
-	nframes = sum(item["poses"].shape[-3] for item in dataset)
-	valid_nwindows =  int((1 - ratio) * nframes) // window_length + 1
+	if window_length <= 0:
+		raise ValueError("window_length must be positive")
+	nframes = 0
 	windows = []
 	for index, item in enumerate(dataset):
-		starts = torch.arange(0, item["poses"].shape[-3] - 2 * window_length + 1, window_length)
-		# print(starts)
+		length = item["poses"].shape[-3]
+		if length < window_length:
+			continue
+		nframes += length
+		# Keep at least one full training window in every held-out trial.
+		if length < 2 * window_length:
+			continue
+		starts = torch.arange(0, length - 2 * window_length + 1, window_length)
 		indices = torch.full_like(starts, index)
-		# print(indices)
 		windows.append(torch.stack([indices, starts], dim=-1))
+	if not windows:
+		raise ValueError(f"Need at least one trial with {2 * window_length} frames for validation")
+	valid_nwindows = int((1 - ratio) * nframes) // window_length + 1
 	windows = torch.cat(windows)
 	windows = windows[torch.randperm(windows.shape[0])[:valid_nwindows]]
 	
@@ -44,7 +53,7 @@ def split(dataset, ratio, window_length):
 		starts = torch.cat([valid_starts, torch.as_tensor([0]), valid_starts + window_length])
 		stops = torch.cat([valid_starts + window_length, valid_starts, torch.as_tensor([item["poses"].shape[-3]])])
 		items = dataset.slices(index, starts, stops)
-		train_items += [item for item in items[len(valid_starts):] if item["poses"].shape[-3] > 0]
+		train_items += [item for item in items[len(valid_starts):] if item["poses"].shape[-3] >= window_length]
 		valid_items += items[:len(valid_starts)]
 	return Dataset(train_items), Dataset(valid_items)
 
