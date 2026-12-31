@@ -53,6 +53,15 @@ conda install -c pytorch pytorch=1.10.2 cudatoolkit=11.3 -y
 You will need to run [preprocess.ipynb](./GRF/scripts/preprocess.ipynb) located in [/GRF/scripts](./GRF/scripts/) to generate preprocessed data for each participant. This will save the data to ```GRF/ProcessedData```.
 
 
+Run the notebook from `GRF/scripts`. Keep the force and motion files in separate participant folders under `GRF/Data`. For example, these files form a pair:
+
+```
+GRF/Data/Force/s007/s007_20220705_hopping_1.npy
+GRF/Data/moshpp/s007/s007_20220705_hopping_1_stageii.npz
+```
+
+The filename before `.npy` must match the part before `_stageii.npz`. If the trial names omit the subject and date, use the same short name on both sides (e.g. `hopping_1.npy` and `hopping_1_stageii.npz`).
+
 TODO: add notebook for preparing external data including downloading dataset from AMASS page.
 
 ### Test Trained Models
