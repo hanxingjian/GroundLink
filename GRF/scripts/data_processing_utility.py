@@ -42,10 +42,22 @@ def butter_lowpass(cutoff, fs, order=5):
     b, a = butter(order, normal_cutoff, btype='low', analog=False)
     return b, a
 
-def butter_lowpass_filter(data, cutoff, fs, order=5):
+def butter_lowpass_filter(data, cutoff, fs, order=5, *, channel="input"):
     b, a = butter_lowpass(cutoff, fs, order=order)
-    y = filtfilt(b, a, data)
-    return y
+    data = np.asarray(data)
+    if data.ndim == 0:
+        raise ValueError(f"Expected a sample axis for {channel}")
+    finite = np.isfinite(data)
+    if not finite.all():
+        # filtfilt uses the last axis, even for multiple input traces.
+        sample = np.unravel_index(finite.argmin(), data.shape)[-1]
+        raise ValueError(f"Non-finite value in {channel} at sample {sample} (zero-based)")
+    # Match scipy.signal.filtfilt's default padding on the sample axis.
+    padlen = 3 * max(len(a), len(b))
+    if data.shape[-1] <= padlen:
+        raise ValueError(f"Order {order} filtering needs at least {padlen + 1} samples, "
+                         f"got {data.shape[-1]}")
+    return filtfilt(b, a, data, padlen=padlen)
 
 def rotate_origin(data):
     # -1 * ground reaction force extracted from QTM
@@ -67,9 +79,9 @@ def extractData(data, string):
     fs = 2000.0
     cutoff = 20.0
     order = 6
-    x = butter_lowpass_filter(x, cutoff, fs, order)
-    y = butter_lowpass_filter(y, cutoff, fs, order)
-    z = butter_lowpass_filter(z, cutoff, fs, order)
+    x = butter_lowpass_filter(x, cutoff, fs, order, channel=string + "_X")
+    y = butter_lowpass_filter(y, cutoff, fs, order, channel=string + "_Y")
+    z = butter_lowpass_filter(z, cutoff, fs, order, channel=string + "_Z")
 
     return np.transpose(np.array([x,y,z]))
 
