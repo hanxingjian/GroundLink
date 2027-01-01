@@ -141,25 +141,20 @@ class Trainer(util.Timeline):
 		print("[{}/{}][{}/{}]   MSE = {:.5e}".format(item, self.nitems, epoch, self.nepochs, self.mse))
 		training_loss.append("[{}/{}][{}/{}]   MSE = {:.5e}\n".format(item, self.nitems, epoch, self.nepochs, self.mse))
 	
+	@torch.no_grad()
 	def _validation(self):
 		print("Validation #{}".format(self.iter))
-		
-		# Modified for GroundLink
-		# Make predictions
-		for param in self.model.parameters():
-			param.requires_grad = False
 
-
-		contact_pred = []
-		for poses in self.validset["poses"].split(128):
-			contact_pred.append(self.model.GRFs(poses.float().to(self.device)).detach().cpu())
-		forces_pred = torch.cat(contact_pred)
-
-		for param in self.model.parameters():
-			param.requires_grad = True
-
-
-			
+		# Disable dropout just as in Predict.ipynb, without changing frozen parameters.
+		was_training = self.model.training
+		self.model.eval()
+		try:
+			contact_pred = []
+			for poses in self.validset["poses"].split(128):
+				contact_pred.append(self.model.GRFs(poses.float().to(self.device)).cpu())
+			forces_pred = torch.cat(contact_pred)
+		finally:
+			self.model.train(was_training)
 
 		target = torch.cat((self.validset["cop"], self.validset["grf"]),3)
 		rmse = metrics.RMSE(forces_pred, target=target).item()
